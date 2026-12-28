@@ -1,0 +1,67 @@
+# lx-music-mobile iOS CI 构建工作流
+# 用法：放入 fork 仓库的 .github/workflows/ios-build.yml
+# 产出：unsigned .ipa（Release-iphoneos），在 Windows 上用 Sideloadly/AltStore 签名安装
+#
+# 注意：公开仓库可免费用 macOS runner；私有仓库 macOS 按 10 倍计费（2000 分钟/月 ≈ 200 实际分钟）
+
+name: iOS Build
+
+on:
+  workflow_dispatch: {}          # 手动触发
+  push:
+    branches: [master, dev]
+    paths-ignore:
+      - '**.md'
+      - 'android/**'
+
+jobs:
+  build-ios:
+    runs-on: macos-14            # Xcode 15.x，满足 RN 0.73 要求
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.2.app || sudo xcode-select -s /Applications/Xcode.app
+
+      - name: CocoaPods install
+        run: |
+          cd ios
+          pod install
+
+      # 不签名归档（个人侧载由 Sideloadly/AltStore 重新签名）
+      - name: Build (unsigned)
+        run: |
+          cd ios
+          xcodebuild -workspace LxMusicMobile.xcworkspace \
+            -scheme LxMusicMobile \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned .ipa
+        run: |
+          mkdir -p Payload
+          cp -r ios/build/Build/Products/Release-iphoneos/LxMusicMobile.app Payload/
+          zip -r LxMusicMobile-unsigned.ipa Payload
+          ls -lh LxMusicMobile-unsigned.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LxMusicMobile-unsigned-ipa
+          path: LxMusicMobile-unsigned.ipa
+          retention-days: 14

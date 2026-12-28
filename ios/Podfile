@@ -28,6 +28,9 @@ end
 target 'LxMusicMobile' do
   config = use_native_modules!
 
+  # 项目自有 iOS 原生模块（UserApi/Crypto/Cache/Lyric stub）
+  pod 'LxNativeModules', :path => './LxNativeModules'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # Enables Flipper.
