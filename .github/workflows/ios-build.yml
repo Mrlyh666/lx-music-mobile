@@ -16,7 +16,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-14            # Xcode 15.x，满足 RN 0.73 要求
+    runs-on: macos-latest       # macos-14 已被 GitHub 下线，改用 latest（当前为 macOS 15 arm64）
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -32,7 +32,16 @@ jobs:
         run: npm install
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.2.app || sudo xcode-select -s /Applications/Xcode.app
+        run: |
+          # 优先选择与 RN 0.73 兼容的 Xcode 版本，找不到则用镜像默认版本
+          for v in 15.2 15.4 16.0 16.1 16.2 16.3; do
+            if [ -d "/Applications/Xcode_${v}.app" ]; then
+              sudo xcode-select -s "/Applications/Xcode_${v}.app"
+              echo "Selected Xcode ${v}"
+              break
+            fi
+          done
+          xcodebuild -version
 
       - name: CocoaPods install
         run: |
