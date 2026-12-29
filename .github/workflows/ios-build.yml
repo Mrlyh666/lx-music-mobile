@@ -16,7 +16,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-latest       # macos-14 已被 GitHub 下线，改用 latest（当前为 macOS 15 arm64）
+    runs-on: macos-15-intel       # arm64 runner 容量紧张，改用 Intel runner
     timeout-minutes: 60
     steps:
       - name: Checkout
